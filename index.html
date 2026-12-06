@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Виховна година: Світло добра, Книжковий батл та Права людини</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        royal: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#4F46E5',
+                            600: '#4338CA',
+                            800: '#3730A3',
+                            900: '#1E1B4B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+        }
+
+        /* Плавна поява контенту */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Анімація спливаючих елементів */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.04); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.35s ease-out forwards;
+        }
+
+        /* Кастомний скролбар */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* Інтерактивні картки */
+        .interactive-card {
+            cursor: pointer;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .interactive-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.14);
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Спливаючі повідомлення (Toast) замість alert() -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Шапка сервісу -->
+    <header class="bg-white/95 backdrop-blur-md shadow-sm py-3 px-4 md:px-6 shrink-0 z-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-600 to-amber-500 flex items-center justify-center text-2xl md:text-3xl shadow-md">
+                    ✨
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg md:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                        Світло добра, <span class="text-indigo-600">Мудрість грошей та Права людини</span>
+                    </h1>
+                    <p class="text-xs md:text-sm text-slate-500 font-medium">Інтерактивна виховна година • 6 – 10 грудня</p>
+                </div>
+            </div>
+
+            <!-- Лічильники прогресу -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-amber-50 text-amber-800 px-3 py-1.5 md:px-4 md:py-2 rounded-2xl font-bold text-sm md:text-base border-2 border-amber-200 shadow-sm flex items-center gap-1.5">
+                    <span>⚡</span>
+                    <span>Челенджі: <span id="challenges-display">0</span>/7</span>
+                </div>
+                <div class="bg-indigo-50 text-indigo-800 px-3 py-1.5 md:px-4 md:py-2 rounded-2xl font-bold text-sm md:text-base border-2 border-indigo-200 shadow-sm flex items-center gap-1.5">
+                    <span>🏆</span>
+                    <span>Вікторина: <span id="score-display">0</span>/12</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основний робочий простір -->
+    <div class="max-w-7xl mx-auto w-full flex-grow flex flex-col md:flex-row gap-3 md:gap-6 p-3 md:p-6 overflow-hidden">
+        
+        <!-- Бічна навігація -->
+        <aside class="w-full md:w-1/3 lg:w-1/4 shrink-0 overflow-x-auto md:overflow-y-auto bg-white rounded-3xl shadow-sm border-2 border-slate-100 p-2.5 md:p-4 flex flex-row md:flex-col gap-2" id="nav-container">
+            <!-- Кнопки навігації генеруються динамічно -->
+        </aside>
+
+        <!-- Область основного контенту -->
+        <main class="w-full md:w-2/3 lg:w-3/4 bg-white rounded-3xl shadow-sm border-2 border-slate-100 p-4 sm:p-6 md:p-9 overflow-y-auto relative" id="content-area">
+            <!-- Контент активного блоку генерується динамічно -->
+        </main>
+    </div>
+
+    <script>
+        // =========================================================================
+        // ГЛОБАЛЬНИЙ СТАН ДОДАТКУ (зберігається між перемиканнями вкладок)
+        // =========================================================================
+        let activeBlockId = 1;
+        let score = 0;
+        const completedChallenges = new Set(); // c1..c7
+        const answeredQuizzes = new Map();     // quizId -> { selectedIdx, isCorrect, reason }
+
+        // -------------------------------------------------------------------------
+        // ЧЕЛЕНДЖ 1: Естафета добрих вчинків (до Дня Святого Миколая)
+        // -------------------------------------------------------------------------
+        const kindnessCases = [
+            {
+                situation: "До вашого класу перевели нового учня. На перерві він стоїть осторонь у коридорі та ні з ким не розмовляє.",
+                goodChoice: "Підійти, познайомитися, показати школу та запросити до компанії",
+                badChoice: "Проігнорувати — нехай сам якось пристосовується",
+                isGoodFirst: true,
+                explanation: "Диво починається з простої уваги! Щире привітання здатне розтопити кригу самотності."
+            },
+            {
+                situation: "У шкільному чаті хтось опублікував невдале фото однокласника та почав писати образливі жарти.",
+                goodChoice: "Зупинити глузування, підтримати однокласника та попросити видалити фото",
+                badChoice: "Поставити смішний смайлик, щоб не виділятися з натовпу",
+                isGoodFirst: true,
+                explanation: "Справжня сила — не приєднуватися до цькування, а захистити того, кому зараз неприємно."
+            },
+            {
+                situation: "Ти бачиш, що літня сусідка намагається підняти важку сумку сходами в під’їзді.",
+                goodChoice: "Пройти повз, дивлячись у телефон, бо ти поспішаєш у справах",
+                badChoice: "Ввічливо запропонувати допомогу й донести сумку до дверей",
+                isGoodFirst: false,
+                explanation: "Кілька хвилин твого часу для іншої людини стають справжнім проявом турботи та людяності."
+            },
+            {
+                situation: "Однокласник забув удома пенал перед важливою контрольною роботою і дуже хвилюється.",
+                goodChoice: "Мовчки поділитися запасною ручкою та підбадьорити усмішкою",
+                badChoice: "Сказати, що треба бути уважнішим, і відмовити",
+                isGoodFirst: true,
+                explanation: "Маленька підтримка у потрібну мить знімає стрес і створює атмосферу довіри в класі."
+            },
+            {
+                situation: "На шкільному подвір’ї ти знайшов загублений гаманець або телефон без нагляду.",
+                goodChoice: "Передати знахідку черговому вчителю чи адміністрації школи, щоб знайти власника",
+                badChoice: "Залишити собі як «подарунок до свята»",
+                isGoodFirst: true,
+                explanation: "Чесність і чуйність — головні риси тих, хто творить світло добрих справ."
+            }
+        ];
+        let kindnessIndex = 0;
+        let kindnessScore = 0;
+        let kindnessFinished = false;
+        let kindnessLastFeedback = "";
+
+        // -------------------------------------------------------------------------
+        // ЧЕЛЕНДЖ 2: Мішок таємного Миколая
+        // -------------------------------------------------------------------------
+        const nicholasItems = [
+            { id: 'n1', icon: '📖', name: 'Цікава книга з теплим підписом', useful: true, note: 'Книга дарує знання, натхнення та відчуття турботи!' },
+            { id: 'n2', icon: '🧣', name: 'Теплі рукавички або шарф', useful: true, note: 'Зимове тепло зігріє того, хто цього потребує.' },
+            { id: 'n3', icon: '🧸', name: 'Зламана іграшка без деталей', useful: false, note: 'Подарунок має приносити радість, а не розчарування. Даруємо лише цілі та охайні речі!' },
+            { id: 'n4', icon: '💌', name: 'Листівка з щирими словами підтримки', useful: true, note: 'Добрі слова залишаються в серці надовго!' },
+            { id: 'n5', icon: '🎲', name: 'Настільна гра для дитячого центру', useful: true, note: 'Спільні ігри об’єднують дітей і дарують яскраві емоції.' },
+            { id: 'n6', icon: '📸', name: 'Хвастощі у сторіз замість реальної справи', useful: false, note: 'Справжній дух Миколая — у щирості, а не у лайках!' },
+            { id: 'n7', icon: '🐾', name: 'Корм та смаколики для притулку тварин', useful: true, note: 'Чотирилапі друзі теж чекають на наше тепло взимку!' },
+            { id: 'n8', icon: '🎨', name: 'Набір для творчості та малювання', useful: true, note: 'Чудовий подарунок, який допомагає розкрити таланти!' },
+            { id: 'n9', icon: '🍬', name: 'Прострочені цукерки зі старої вази', useful: false, note: 'Ніколи не варто віддавати іншим те, що непридатне для себе.' }
+        ];
+        const selectedNicholasIds = new Set();
+
+        // -------------------------------------------------------------------------
+        // КНИЖКОВИЙ БАТЛ: Мані проти Аркада (Голосування та Челенджі 3–4)
+        // -------------------------------------------------------------------------
+        let battleChampion = null; // 'mani' | 'arkad' | 'both'
+
+        // Челендж 3: Фінансовий симулятор 1000 грн
+        let budgetGoose = 300;   // «Золота гуска» / заощадження та інвестиції
+        let budgetDreams = 300;  // «Скарбничка мрій» / великі цілі
+        let budgetSpend = 400;   // Поточні витрати
+        let budgetFeedback = "";
+
+        // Челендж 4: Детектор фінансової мудрості (Мані та Аркад)
+        const financeChecks = {
+            f1: null, // true (мудрість)
+            f2: null, // false (пастка)
+            f3: null  // true (мудрість)
+        };
+
+        // -------------------------------------------------------------------------
+        // ЧЕЛЕНДЖ 5: Детектор прав людини (10 грудня)
+        // -------------------------------------------------------------------------
+        const rightsCases = [
+            {
+                text: "Учень висловлює свою думку під час дискусії на уроці, поважаючи погляди інших і не вживаючи образ.",
+                isRespected: true,
+                reason: "Права дотримано! Стаття 19 Загальної декларації гарантує свободу думки та слова, яка поєднується з повагою до гідності інших."
+            },
+            {
+                text: "Хтось таємно знімає однокласника в роздягальні або читає його особисте листування в телефоні.",
+                isRespected: false,
+                reason: "Порушення прав! Стаття 12 захищає право кожної людини на недоторканність особистого життя та таємницю листування."
+            },
+            {
+                text: "У школі створюють умови для навчання кожної дитини незалежно від мови, походження, статі чи стану здоров’я.",
+                isRespected: true,
+                reason: "Права дотримано! Статті 2 та 26 гарантують рівність усіх людей без дискримінації та право на освіту."
+            },
+            {
+                text: "Підліток вмикає гучну музику о 2 ночі, пояснюючи це тим, що «має право слухати все, що хоче».",
+                isRespected: false,
+                reason: "Порушення балансу прав! Твоя свобода закінчується там, де починається право сусідів на відпочинок і спокій."
+            },
+            {
+                text: "Учні об’єдналися в шкільний волонтерський клуб, щоб допомагати громаді та довкіллю.",
+                isRespected: true,
+                reason: "Права дотримано! Стаття 20 гарантує право на мирні зібрання та об’єднання заради суспільно корисних цілей."
+            }
+        ];
+        let rightsIndex = 0;
+        let rightsScore = 0;
+        let rightsFinished = false;
+        let rightsLastFeedback = "";
+
+        // -------------------------------------------------------------------------
+        // ЧЕЛЕНДЖ 6: Слово-шифр (ГІДНІСТЬ)
+        // -------------------------------------------------------------------------
+        const targetWord = "ГІДНІСТЬ";
+        const scrambledLetters = ['Н', 'І', 'Д', 'Ь', 'Г', 'Т', 'С', 'І'];
+        let currentScramble = "";
+        let usedScrambleIndices = [];
+        let scrambleSolved = false;
+
+        // -------------------------------------------------------------------------
+        // ЧЕЛЕНДЖ 7: Стіна добрих справ, фінансових цілей та прав людини
+        // -------------------------------------------------------------------------
+        const wallCards = [
+            {
+                category: "✨ Світло добрих справ",
+                badge: "✨",
+                author: "Софія, 8-А",
+                text: "Стану «таємним Миколаєм» для молодших школярів: подарую настільну гру та допоможу з уроками!"
+            },
+            {
+                category: "💰 Мудрість Мані й Аркада",
+                badge: "💰",
+                author: "Артем, 8-Б",
+                text: "Починаю вести «Журнал успіху» і відкладати мінімум 10% від кожних кишенькових грошей на свою «Золоту гуску»!"
+            },
+            {
+                category: "⚖️ День прав людини",
+                badge: "⚖️",
+                author: "Вікторія, 8-А",
+                text: "Моє правило: захищати власну гідність і завжди поважати особисті кордони та права кожного однокласника."
+            }
+        ];
+
+        // =========================================================================
+        // ДОПОМІЖНІ ФУНКЦІЇ (Сповіщення, прогрес, копіювання)
+        // =========================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success'
+                ? 'bg-emerald-600 text-white border-emerald-400'
+                : type === 'warning'
+                ? 'bg-amber-500 text-slate-950 border-amber-300'
+                : 'bg-indigo-600 text-white border-indigo-400';
+
+            toast.className = `px-5 py-3 rounded-2xl border-2 shadow-xl font-bold text-sm md:text-base pop-in pointer-events-auto max-w-xs sm:max-w-sm ${colors}`;
+            toast.innerHTML = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        function markChallengeComplete(challengeId, title) {
+            if (!completedChallenges.has(challengeId)) {
+                completedChallenges.add(challengeId);
+                document.getElementById('challenges-display').innerText = completedChallenges.size;
+                renderNav();
+                showToast(`⚡ Челендж виконано: «${title}»!`, 'success');
+            }
+        }
+
+        function copyTextFallback(text) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('📋 Текст картки скопійовано! Можеш поділитися ним у чаті класу.', 'info');
+            } catch (err) {
+                showToast('Не вдалося скопіювати текст автоматично.', 'warning');
+            }
+        }
+
+        // =========================================================================
+        // ОПИС ТЕМАТИЧНИХ БЛОКІВ (ВКЛАДОК)
+        // =========================================================================
+        const blocks = [
+            {
+                id: 1,
+                title: "1. Світло добрих справ",
+                subtitle: "До Дня Миколая • 6 грудня",
+                icon: "✨",
+                challenges: ['c1', 'c2'],
+                render: () => `
+                    <div class="fade-in max-w-4xl mx-auto pb-8">
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider">6 грудня • День Святого Миколая</span>
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wider">Година спілкування</span>
+                        </div>
+                        <h2 class="text-2xl md:text-4xl font-black text-slate-900 mb-5 flex items-center gap-3">
+                            ✨ Світло добрих справ: диво починається з тебе
+                        </h2>
+
+                        <div class="bg-gradient-to-br from-amber-50 via-yellow-50 to-indigo-50 p-5 md:p-7 rounded-3xl border-2 border-amber-200 mb-8 shadow-sm">
+                            <p class="text-base md:text-lg text-slate-700 leading-relaxed mb-3">
+                                Святий Миколай увійшов в історію не через чарівну паличку, а завдяки <b>щирому серцю та непомітній допомозі тим, хто опинився у скруті</b>. Головний секрет цього свята простий: Миколаєм може стати кожен із нас!
+                            </p>
+                            <p class="text-base md:text-lg text-slate-700 leading-relaxed">
+                                Справжнє диво не завжди потребує великих коштів — іноді воно починається з теплого слова, підтримки однокласника, турботи про тварин або вчасної допомоги близьким.
+                            </p>
+                        </div>
+
+                        <!-- Інтерактивні картки ідей добра -->
+                        <div class="bg-slate-50 p-5 md:p-7 rounded-3xl border-2 border-slate-200 mb-8">
+                            <h3 class="font-black text-xl md:text-2xl text-slate-800 mb-2 text-center">🕯️ Як запалити іскру добра вже сьогодні?</h3>
+                            <p class="text-sm md:text-base text-slate-500 text-center mb-5">Натисни на кожну сферу, щоб відкрити ідеї добрих справ:</p>
+
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                ${generateFactCard('k1', '🏫 У школі та класі', 'Підтримай того, хто хвилюється перед відповіддю, допоможи розібратися зі складною темою, зупини глузування в чаті або просто скажи щирий комплімент.')}
+                                ${generateFactCard('k2', '🏡 У родині', 'Завари батькам теплий чай без нагадування, допоможи молодшим брату чи сестрі, зателефонуй бабусі й дідусеві, щоб поцікавитися їхнім днем.')}
+                                ${generateFactCard('k3', '🐾 Для природи та тварин', 'Зроби годівничку для птахів узимку, передай корм чи теплі речі до притулку для тварин, дбай про чистоту свого подвір’я.')}
+                                ${generateFactCard('k4', '💛 Для громади та воїнів', 'Намалюй листівку підтримки для захисників, долучися до шкільної благодійної ярмарки або передай книжки й ігри дітям-переселенцям.')}
+                            </div>
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 1: Естафета добрих вчинків -->
+                        <div class="bg-gradient-to-br from-indigo-950 to-slate-900 text-white p-5 md:p-8 rounded-3xl border-4 border-amber-400 shadow-xl mb-8">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-amber-300">🌟 Челендж 1: Естафета добрих вчинків</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c1') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c1') ? '✅ Виконано' : `Ситуація ${Math.min(kindnessIndex + 1, kindnessCases.length)} з ${kindnessCases.length}`}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-indigo-200 mb-5">Як ти вчиниш у кожній із цих життєвих ситуацій, щоб помножити світло добра?</p>
+
+                            <div id="kindness-box">
+                                ${renderKindnessInner()}
+                            </div>
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 2: Мішок таємного Миколая -->
+                        <div class="bg-amber-950 text-white p-5 md:p-8 rounded-3xl border-4 border-amber-500 shadow-xl">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-amber-300">🎁 Челендж 2: Збери мішок «Таємного Миколая»</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c2') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-amber-900 text-amber-200'}">
+                                    ${completedChallenges.has('c2') ? '✅ Зібрано (6/6)' : `Обрано дарунків: ${selectedNicholasIds.size}/6`}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-amber-100 mb-6">
+                                Наш клас готує благодійний кошик до свята. Обери <b>6 щирих, корисних та гідних подарунків</b>, які принесуть справжню радість!
+                            </p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
+                                ${nicholasItems.map(item => {
+                                    const isPicked = selectedNicholasIds.has(item.id);
+                                    return `
+                                        <button onclick="toggleNicholasItem('${item.id}')"
+                                            class="p-4 rounded-2xl border-2 text-left transition flex items-center gap-3 font-bold ${
+                                                isPicked
+                                                ? 'bg-emerald-700 border-emerald-400 text-white shadow-md scale-[1.01]'
+                                                : 'bg-amber-900/70 border-amber-800 hover:border-amber-400 text-amber-50'
+                                            }">
+                                            <span class="text-3xl shrink-0">${item.icon}</span>
+                                            <span class="text-sm md:text-base leading-tight">${item.name}</span>
+                                            <span class="ml-auto text-lg">${isPicked ? '✅' : '➕'}</span>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <div class="${selectedNicholasIds.size === 6 ? '' : 'hidden'} p-4 rounded-2xl bg-emerald-900/80 border-2 border-emerald-400 text-emerald-100 font-bold text-center pop-in">
+                                🎉 Чудово! Мішок «Таємного Миколая» наповнений теплом, турботою та щирістю!
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "2. Книжковий батл",
+                subtitle: "Мані проти Аркада",
+                icon: "📚",
+                challenges: ['c3', 'c4'],
+                render: () => `
+                    <div class="fade-in max-w-4xl mx-auto pb-8">
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wider">Книжковий батл</span>
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">Фінансова грамотність</span>
+                        </div>
+                        <h2 class="text-2xl md:text-4xl font-black text-slate-900 mb-5 flex items-center gap-3">
+                            📚 Мані проти Аркада: з чого почати шлях до багатства?
+                        </h2>
+
+                        <!-- Представлення учасників батлу -->
+                        <div class="grid md:grid-cols-2 gap-5 mb-8">
+                            <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-3xl border-2 border-indigo-200 shadow-sm">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="text-4xl">🐶</span>
+                                    <div>
+                                        <h3 class="text-xl font-black text-indigo-950">Лабрадор Мані</h3>
+                                        <p class="text-xs font-bold text-indigo-600">Бодо Шефер «Пес на ім’я Мані, або Азбука грошей»</p>
+                                    </div>
+                                </div>
+                                <ul class="space-y-2 text-sm md:text-base text-slate-700">
+                                    <li>📓 <b>Журнал успіху:</b> щодня записуй 5 своїх досягнень — це зміцнює впевненість.</li>
+                                    <li>🪿 <b>«Золота гуска»:</b> не ріж гуску, яка несе золоті яйця (не витрачай основний капітал!).</li>
+                                    <li>💡 <b>Правило 50 / 40 / 10:</b> 50% — на «Золоту гуску», 40% — у скарбничку мрій, 10% — на поточні витрати.</li>
+                                    <li>🚀 <b>Дій за 72 години:</b> якщо маєш ідею заробітку на своєму хобі — зроби перший крок протягом 3 діб!</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-6 rounded-3xl border-2 border-amber-300 shadow-sm">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="text-4xl">🏛️</span>
+                                    <div>
+                                        <h3 class="text-xl font-black text-amber-950">Мудрець Аркад</h3>
+                                        <p class="text-xs font-bold text-amber-700">Джордж Клейсон «Найбагатша людина у Вавилоні»</p>
+                                    </div>
+                                </div>
+                                <ul class="space-y-2 text-sm md:text-base text-slate-700">
+                                    <li>🪙 <b>Спершу заплати собі:</b> із кожних 10 зароблених монет відкладай мінімум 1 монету (10%) у гаманець.</li>
+                                    <li>📊 <b>Контролюй витрати:</b> не плутай необхідні потреби з миттєвими забаганками.</li>
+                                    <li>📈 <b>Змусь золото працювати:</b> кожна заощаджена монета має приносити нових «працівників» (дохід).</li>
+                                    <li>🛡️ <b>Бережи скарби від втрат:</b> радься лише з тими, хто справді розуміється на справі, уникай авантюр.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Голосування у батлі -->
+                        <div class="bg-slate-50 p-5 md:p-7 rounded-3xl border-2 border-slate-200 mb-8 text-center">
+                            <h3 class="font-black text-xl md:text-2xl text-slate-900 mb-2">⚔️ Твій голос у книжковому батлі: чий підхід ближчий тобі?</h3>
+                            <p class="text-sm md:text-base text-slate-600 mb-5">Обери свого фаворита або об’єднай мудрість обох книг!</p>
+
+                            <div class="grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto">
+                                <button onclick="voteBattle('mani')"
+                                    class="p-4 rounded-2xl border-2 font-black text-base transition ${
+                                        battleChampion === 'mani'
+                                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg scale-[1.02]'
+                                        : 'bg-white border-indigo-200 hover:border-indigo-500 text-indigo-900'
+                                    }">
+                                    🐶 За Мані<br><span class="text-xs font-semibold opacity-85">Сучасні кроки та «Золота гуска»</span>
+                                </button>
+                                <button onclick="voteBattle('arkad')"
+                                    class="p-4 rounded-2xl border-2 font-black text-base transition ${
+                                        battleChampion === 'arkad'
+                                        ? 'bg-amber-600 border-amber-600 text-white shadow-lg scale-[1.02]'
+                                        : 'bg-white border-amber-200 hover:border-amber-500 text-amber-900'
+                                    }">
+                                    🏛️ За Аркада<br><span class="text-xs font-semibold opacity-85">Закони Вавилона та 10% собі</span>
+                                </button>
+                                <button onclick="voteBattle('both')"
+                                    class="p-4 rounded-2xl border-2 font-black text-base transition ${
+                                        battleChampion === 'both'
+                                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-lg scale-[1.02]'
+                                        : 'bg-white border-emerald-200 hover:border-emerald-500 text-emerald-900'
+                                    }">
+                                    🤝 За синергію<br><span class="text-xs font-semibold opacity-85">Обидві книги доповнюють одна одну!</span>
+                                </button>
+                            </div>
+
+                            ${battleChampion ? `
+                                <div class="mt-4 p-4 rounded-2xl bg-white border-2 border-indigo-200 text-slate-800 font-semibold text-sm md:text-base fade-in max-w-2xl mx-auto">
+                                    ${battleChampion === 'mani'
+                                        ? '🐶 <b>Чудовий вибір!</b> Книга про Мані ідеально підходить для старту підлітка: вона вчить вірити в себе, вести «Журнал успіху» та створювати свої перші скарбнички мрій.'
+                                        : battleChampion === 'arkad'
+                                        ? '🏛️ <b>Мудрий вибір!</b> Притчі Вавилона заклали фундамент фінансової дисципліни: правило «Спершу заплати собі» працює вже понад 4000 років!'
+                                        : '🤝 <b>Абсолютна перемога!</b> Аркад вчить головному закону — спершу заплати собі, а Мані показує сучасну формулу дій, як перетворити мрії на реальні кроки!'}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 3: Фінансовий симулятор 1000 грн -->
+                        <div class="bg-slate-900 text-white p-5 md:p-8 rounded-3xl border-4 border-indigo-500 shadow-xl mb-8">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-indigo-300">💰 Челендж 3: Розподіли 1000 грн за порадами Мані й Аркада</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c3') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c3') ? '✅ План схвалено' : 'Бюджет: 1000 грн'}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-slate-300 mb-5">
+                                Уяви, що ти отримав <b>1000 грн</b> (подарунок на свято + заробіток за допомогу). Розподіли кошти так, щоб:
+                                <br>• <b>«Золота гуска»</b> мала не менше <b>300 грн</b> (за Аркадом і Мані — спершу заплати собі!);
+                                <br>• <b>«Скарбничка мрій»</b> мала не менше <b>300 грн</b>;
+                                <br>• <b>Поточні витрати</b> не перевищували <b>400 грн</b> (сума всього бюджету = <b>1000 грн</b>).
+                            </p>
+
+                            <div class="space-y-4 mb-6">
+                                <!-- Кошик 1 -->
+                                <div class="bg-slate-800/90 p-4 rounded-2xl border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <div class="font-black text-emerald-300 text-base md:text-lg">🪿 «Золота гуска» (інвестиції та капітал)</div>
+                                        <div class="text-xs text-slate-400">Недоторканний запас, який приносить майбутній дохід</div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="adjustBudget('goose', -100)" class="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 font-black text-xl">−</button>
+                                        <span class="w-24 text-center font-mono font-black text-xl text-emerald-300">${budgetGoose} грн</span>
+                                        <button onclick="adjustBudget('goose', 100)" class="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-black text-xl">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Кошик 2 -->
+                                <div class="bg-slate-800/90 p-4 rounded-2xl border border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <div class="font-black text-amber-300 text-base md:text-lg">🎯 «Скарбничка мрій» (великі цілі)</div>
+                                        <div class="text-xs text-slate-400">Навчання, ноутбук, велосипед або велика мрія</div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="adjustBudget('dreams', -100)" class="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 font-black text-xl">−</button>
+                                        <span class="w-24 text-center font-mono font-black text-xl text-amber-300">${budgetDreams} грн</span>
+                                        <button onclick="adjustBudget('dreams', 100)" class="w-10 h-10 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-xl">+</button>
+                                    </div>
+                                </div>
+
+                                <!-- Кошик 3 -->
+                                <div class="bg-slate-800/90 p-4 rounded-2xl border border-rose-500/40 flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <div class="font-black text-rose-300 text-base md:text-lg">🛍️ Поточні витрати та розваги</div>
+                                        <div class="text-xs text-slate-400">Кіно, смаколики та щоденні дрібниці</div>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="adjustBudget('spend', -100)" class="w-10 h-10 rounded-xl bg-slate-700 hover:bg-slate-600 font-black text-xl">−</button>
+                                        <span class="w-24 text-center font-mono font-black text-xl text-rose-300">${budgetSpend} грн</span>
+                                        <button onclick="adjustBudget('spend', 100)" class="w-10 h-10 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-xl">+</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800 mb-4">
+                                <div class="text-sm md:text-base font-bold">
+                                    Розподілено разом: <span class="${budgetGoose + budgetDreams + budgetSpend === 1000 ? 'text-emerald-400' : 'text-amber-400'} font-black text-lg">${budgetGoose + budgetDreams + budgetSpend} / 1000 грн</span>
+                                </div>
+                                <button onclick="verifyBudgetPlan()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl transition shadow-md">
+                                    ✅ Перевірити план у Мані й Аркада
+                                </button>
+                            </div>
+
+                            ${budgetFeedback ? `<div class="p-4 rounded-2xl bg-slate-800 border border-indigo-400 text-sm md:text-base font-semibold text-indigo-100 fade-in">${budgetFeedback}</div>` : ''}
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 4: Детектор фінансової мудрості -->
+                        <div class="bg-gradient-to-br from-amber-950 to-slate-900 text-white p-5 md:p-8 rounded-3xl border-4 border-amber-400 shadow-xl">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-amber-300">🧐 Челендж 4: Мудрість чи фінансова пастка?</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c4') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c4') ? '✅ Виконано' : 'Перевір 3 ситуації'}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-amber-100 mb-6">Оціни кожну фінансову пораду з точки зору героїв наших книг:</p>
+
+                            <div class="space-y-4">
+                                ${renderFinanceCard('f1', 'Ситуація №1 • Правило 72 годин (Мані)',
+                                    '«Ти придумав ідею, як заробити на власному хобі (наприклад, робити браслети чи вигулювати собак), і вже сьогодні склав список перших клієнтів».',
+                                    true,
+                                    'Саме так! Бодо Шефер навчає: якщо не зробити перший крок протягом 72 годин, ідея так і залишиться мрією.'
+                                )}
+                                ${renderFinanceCard('f2', 'Ситуація №2 • Вавилонська пастка (Аркад)',
+                                    '«Знайомий будівельник пропонує вкласти всі твої заощадження у купівлю рідкісних коштовностей за морем, хоча він сам ніколи не торгував ювелірними виробами».',
+                                    false,
+                                    'Правильно! У притчі Аркада це класична помилка: ніколи не довіряй гроші в галузь, де порадник не є фахівцем!'
+                                )}
+                                ${renderFinanceCard('f3', 'Ситуація №3 • Журнал успіху (Мані)',
+                                    '«Щодня перед сном ти записуєш у зошит 5 речей, які сьогодні вдалося зробити добре, навіть якщо це маленькі перемоги».',
+                                    true,
+                                    'Точно! «Журнал успіху» допомагає фокусуватися на можливостях, а не на страхах, і дає сміливість діяти.'
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                title: "3. Права людини",
+                subtitle: "10 грудня",
+                icon: "⚖️",
+                challenges: ['c5', 'c6'],
+                render: () => `
+                    <div class="fade-in max-w-4xl mx-auto pb-8">
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-900 text-xs font-extrabold uppercase tracking-wider">10 грудня</span>
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wider">Міжнародний день прав людини</span>
+                        </div>
+                        <h2 class="text-2xl md:text-4xl font-black text-slate-900 mb-5 flex items-center gap-3">
+                            ⚖️ День прав людини: гідність, свобода та відповідальність
+                        </h2>
+
+                        <div class="bg-gradient-to-r from-sky-600 to-indigo-700 text-white p-6 md:p-8 rounded-3xl shadow-lg mb-8">
+                            <p class="text-base md:text-xl leading-relaxed font-medium mb-3">
+                                Щороку <b>10 грудня</b> у всьому світі відзначають <b>День прав людини</b>. Саме цього дня у 1948 році Генеральна Асамблея ООН ухвалила <b>Загальну декларацію прав людини</b> — головний документ, що проголосив рівність та гідність кожної людини.
+                            </p>
+                            <p class="text-sm md:text-base text-sky-100">
+                                Золоте правило прав людини: <b>«Твої права закінчуються там, де починаються права іншої людини»</b>. Знати свої права — означає вміти захистити себе й поважати інших.
+                            </p>
+                        </div>
+
+                        <!-- Інтерактивні картки статей Декларації -->
+                        <div class="bg-slate-50 p-5 md:p-7 rounded-3xl border-2 border-slate-200 mb-8">
+                            <h3 class="font-black text-xl md:text-2xl text-slate-800 mb-2 text-center">📜 4 важливі права для кожного підлітка</h3>
+                            <p class="text-sm md:text-base text-slate-500 text-center mb-5">Натисни на картку, щоб дізнатися більше:</p>
+
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                ${generateFactCard('r1', '🤝 Право на гідність і рівність', 'Стаття 1: «Усі люди народжуються вільними і рівними у своїй гідності та правах». Ніхто не має права принижувати чи ображати іншу людину.')}
+                                ${generateFactCard('r2', '🎓 Право на освіту', 'Стаття 26: Кожна дитина та підліток має право на якісну освіту, розвиток своїх талантів, здібностей і творчого потенціалу.')}
+                                ${generateFactCard('r3', '💬 Право на свободу думки', 'Стаття 19: Ти маєш право вільно висловлювати свої погляди, шукати та поширювати інформацію, не порушуючи прав і репутації інших людей.')}
+                                ${generateFactCard('r4', '🔒 Право на приватність', 'Стаття 12: Ніхто не має права без дозволу читати твої особисті повідомлення, зазирати в щоденник або поширювати твої фото в мережі.')}
+                            </div>
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 5: Детектор прав людини -->
+                        <div class="bg-slate-900 text-white p-5 md:p-8 rounded-3xl border-4 border-sky-500 shadow-xl mb-8">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-sky-300">🔎 Челендж 5: Детектор прав і обов’язків</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c5') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c5') ? '✅ Виконано' : `Кейс ${Math.min(rightsIndex + 1, rightsCases.length)} з ${rightsCases.length}`}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-slate-300 mb-5">
+                                Проаналізуй життєву ситуацію: тут <b>права людини дотримано</b> чи <b>порушено</b>?
+                            </p>
+
+                            <div id="rights-box">
+                                ${renderRightsInner()}
+                            </div>
+                        </div>
+
+                        <!-- ЧЕЛЕНДЖ 6: Слово-шифр (ГІДНІСТЬ) -->
+                        <div class="bg-gradient-to-br from-indigo-950 to-slate-900 text-white p-5 md:p-8 rounded-3xl border-4 border-yellow-400 shadow-xl text-center">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                                <h3 class="font-black text-xl md:text-2xl text-yellow-300">🧩 Челендж 6: Фундамент прав людини</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c6') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c6') ? '✅ Розшифровано' : '8 літер'}
+                                </span>
+                            </div>
+                            <p class="text-sm md:text-base text-indigo-200 mb-6">
+                                Збери з переплутаних літер головну цінність, із якої починається Загальна декларація прав людини:
+                            </p>
+
+                            <div class="flex justify-center mb-6 overflow-x-auto py-2">
+                                <div class="text-2xl sm:text-4xl font-black tracking-[0.25em] text-yellow-300 bg-slate-950 py-4 px-6 rounded-2xl shadow-inner border-2 border-indigo-800 whitespace-nowrap">
+                                    ${currentScramble.padEnd(targetWord.length, '_').split('').join(' ')}
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap justify-center gap-2.5 md:gap-3 mb-5 max-w-xl mx-auto">
+                                ${scrambledLetters.map((letter, idx) => {
+                                    const isUsed = usedScrambleIndices.includes(idx);
+                                    return `
+                                        <button onclick="clickScrambleLetter(${idx}, '${letter}')"
+                                            ${isUsed || scrambleSolved ? 'disabled' : ''}
+                                            class="w-12 h-13 md:w-14 md:h-14 rounded-xl text-xl md:text-2xl font-black transition ${
+                                                isUsed
+                                                ? 'bg-slate-700 text-slate-500 opacity-35 cursor-not-allowed'
+                                                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_4px_0_#312E81] active:translate-y-1 active:shadow-none'
+                                            }">
+                                            ${letter}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            ${!scrambleSolved ? `<button onclick="resetScramble()" class="text-yellow-300 underline hover:text-white text-sm md:text-base font-semibold">🔄 Скинути літери</button>` : ''}
+
+                            <div class="${currentScramble.length === targetWord.length ? '' : 'hidden'} mt-5 text-lg md:text-xl font-bold ${scrambleSolved ? 'text-emerald-300' : 'text-rose-400'}">
+                                ${scrambleSolved
+                                    ? '⚖️ Блискуче! ГІДНІСТЬ — це невід’ємна цінність кожної людини від народження!'
+                                    : '❌ Поки що вийшло інше слово. Натисни «Скинути літери» і спробуй ще раз!'}
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                title: "4. Стіна класу",
+                subtitle: "Твоя обіцянка",
+                icon: "🕯️",
+                challenges: ['c7'],
+                render: () => `
+                    <div class="fade-in max-w-4xl mx-auto pb-8">
+                        <h2 class="text-2xl md:text-4xl font-black text-slate-900 mb-4 flex items-center gap-3">
+                            🕯️ Стіна добрих справ, фінансових цілей та прав людини
+                        </h2>
+                        <p class="text-base md:text-lg text-slate-600 mb-6">
+                            Зафіксуй свій головний висновок із виховної години! Створи власну картку-обіцянку: добру справу до Дня Миколая, фінансову звичку від Мані й Аркада або правило поваги до прав людини.
+                        </p>
+
+                        <!-- ЧЕЛЕНДЖ 7: Конструктор картки -->
+                        <div class="bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white p-5 md:p-8 rounded-3xl border-4 border-amber-400 shadow-xl mb-8">
+                            <div class="flex flex-wrap justify-between items-center gap-2 mb-5">
+                                <h3 class="font-black text-xl md:text-2xl text-amber-300">✍️ Челендж 7: Додай свою картку на стіну класу</h3>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${completedChallenges.has('c7') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                                    ${completedChallenges.has('c7') ? '✅ Картку створено' : 'Створи картку'}
+                                </span>
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-indigo-200 mb-1.5">Напрям картки:</label>
+                                    <select id="card-category" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold focus:outline-none focus:border-amber-400">
+                                        <option value="✨ Світло добрих справ">✨ Світло добрих справ (День Миколая)</option>
+                                        <option value="💰 Мудрість Мані й Аркада">💰 Фінансова ціль (Мані та Аркад)</option>
+                                        <option value="⚖️ День прав людини">⚖️ Правило поваги (10 грудня)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-indigo-200 mb-1.5">Твоє ім’я (або клас):</label>
+                                    <input type="text" id="card-author" placeholder="Наприклад: Дарина, 8-А"
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-semibold focus:outline-none focus:border-amber-400" />
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="block text-sm font-bold text-indigo-200 mb-1.5">Обери символ:</label>
+                                <div class="flex flex-wrap gap-2" id="badge-picker">
+                                    ${['✨', '🎁', '💰', '🐶', '⚖️', '💛'].map((em, i) => `
+                                        <button type="button" onclick="selectCardBadge(this, '${em}')" data-badge="${em}"
+                                            class="badge-opt text-2xl px-3.5 py-2 rounded-xl border-2 transition ${i === 0 ? 'bg-indigo-600 border-amber-400 scale-105' : 'bg-slate-800 border-slate-700 hover:border-slate-500'}">
+                                            ${em}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="block text-sm font-bold text-indigo-200 mb-1.5">Твоя ідея або обіцянка:</label>
+                                <textarea id="card-text" rows="3" placeholder="Напиши свою думку або обери готовий шаблон нижче..."
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-medium focus:outline-none focus:border-amber-400"></textarea>
+                                <div class="flex flex-wrap gap-2 mt-2">
+                                    <button type="button" onclick="fillTemplate('Цього тижня я зроблю таємну добру справу: підтримаю однокласника та допоможу вдома без нагадування!')" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-200 px-3 py-1.5 rounded-lg border border-slate-700 transition">✨ Шаблон: Добра справа</button>
+                                    <button type="button" onclick="fillTemplate('Завожу Журнал успіху за порадою Мані й починаю відкладати 10% за правилом Аркада!')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-200 px-3 py-1.5 rounded-lg border border-slate-700 transition">💰 Шаблон: Фінансова звичка</button>
+                                    <button type="button" onclick="fillTemplate('Поважаю гідність кожного та пам’ятаю, що моя свобода поєднується з відповідальністю!')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-200 px-3 py-1.5 rounded-lg border border-slate-700 transition">⚖️ Шаблон: Права людини</button>
+                                </div>
+                            </div>
+
+                            <button onclick="addWallCard()" class="w-full sm:w-auto px-7 py-3.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base md:text-lg rounded-2xl transition shadow-lg">
+                                📌 Опублікувати на стіну класу
+                            </button>
+                        </div>
+
+                        <!-- Стіна карток класу -->
+                        <h3 class="font-black text-xl md:text-2xl text-slate-800 mb-4">📌 Стіна ідей нашого класу (${wallCards.length})</h3>
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            ${wallCards.map(item => `
+                                <div class="bg-gradient-to-br from-indigo-50 to-amber-50 p-5 rounded-3xl border-2 border-indigo-200 shadow-sm flex flex-col justify-between fade-in">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-3">
+                                            <span class="px-3 py-1 rounded-full bg-white text-indigo-800 text-xs font-extrabold border border-indigo-100">${item.category}</span>
+                                            <span class="text-2xl">${item.badge}</span>
+                                        </div>
+                                        <p class="text-slate-800 font-semibold text-base leading-relaxed mb-4">«${item.text}»</p>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-3 border-t border-indigo-200/60">
+                                        <span class="text-xs font-bold text-slate-500">— ${item.author}</span>
+                                        <button onclick="copyTextFallback('${(item.badge + ' ' + item.category + ': ' + item.text).replace(/'/g, "\\'")}')"
+                                            class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
+                                            Копіювати
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                title: "5. Вікторина",
+                subtitle: "12 запитань",
+                icon: "📝",
+                challenges: [],
+                render: () => `
+                    <div class="fade-in max-w-4xl mx-auto pb-8">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                            <div>
+                                <h2 class="text-2xl md:text-4xl font-black text-slate-900">📝 Підсумкова вікторина</h2>
+                                <p class="text-slate-500 font-medium mt-1">Світло добрих справ • Мані проти Аркада • День прав людини</p>
+                            </div>
+                            <div class="bg-indigo-600 text-white px-5 py-2.5 rounded-2xl font-black text-lg md:text-xl shadow-md">
+                                Рахунок: ${score}/12
+                            </div>
+                        </div>
+
+                        ${quizData.map(q => generateQuizHTML(q)).join('')}
+                    </div>
+                `
+            },
+            {
+                id: 6,
+                title: "6. Підсумок",
+                subtitle: "Твоє звання",
+                icon: "🏅",
+                challenges: [],
+                render: () => {
+                    const totalPoints = score + completedChallenges.size; // max 19
+                    let rank = "";
+                    let message = "";
+                    let cardStyle = "";
+                    let emoji = "";
+
+                    if (totalPoints <= 7) {
+                        rank = "Дослідник добрих ідей";
+                        message = "Чудовий початок! Пройди всі 7 тематичних челенджів та дай відповіді на запитання вікторини, щоб відкрити всі секрети добра, багатства й прав людини.";
+                        cardStyle = "bg-slate-100 border-slate-300 text-slate-800";
+                        emoji = "🌱";
+                    } else if (totalPoints <= 14) {
+                        rank = "Майстер чуйності та фінансової мудрості";
+                        message = "Чудовий результат! Ти знаєш, як творити дива власними руками, розумієш правила Мані й Аркада та поважаєш права людини.";
+                        cardStyle = "bg-indigo-50 border-indigo-300 text-indigo-950";
+                        emoji = "🌟";
+                    } else {
+                        rank = "Амбасадор світла, мудрості та прав людини";
+                        message = "Блискуче! Ти пройшов майже всі випробування на відмінно. Поєднуючи добре серце, фінансову грамотність і повагу до гідності кожного, ти справді змінюєш світ на краще!";
+                        cardStyle = "bg-gradient-to-br from-indigo-50 to-amber-50 border-amber-400 text-slate-900";
+                        emoji = "🏆";
+                    }
+
+                    return `
+                        <div class="fade-in max-w-4xl mx-auto text-center py-4 md:py-8">
+                            <h2 class="text-3xl md:text-5xl font-black text-slate-900 mb-3">🏅 Підсумок виховної години</h2>
+                            <p class="text-lg md:text-xl font-bold text-indigo-600 mb-8">Твоє почесне звання: ${rank}</p>
+
+                            <div class="grid sm:grid-cols-2 gap-5 max-w-xl mx-auto mb-8">
+                                <div class="bg-amber-50 border-4 border-amber-300 rounded-3xl p-6 shadow-md">
+                                    <div class="text-sm font-extrabold uppercase text-amber-700 mb-1">⚡ Виконано челенджів</div>
+                                    <div class="text-5xl font-black text-amber-600">${completedChallenges.size}<span class="text-2xl text-amber-400">/7</span></div>
+                                </div>
+                                <div class="bg-indigo-50 border-4 border-indigo-300 rounded-3xl p-6 shadow-md">
+                                    <div class="text-sm font-extrabold uppercase text-indigo-700 mb-1">🏆 Бали вікторини</div>
+                                    <div class="text-5xl font-black text-indigo-600">${score}<span class="text-2xl text-indigo-400">/12</span></div>
+                                </div>
+                            </div>
+
+                            <div class="p-6 md:p-8 rounded-3xl border-4 ${cardStyle} shadow-xl mb-8 max-w-2xl mx-auto">
+                                <div class="text-5xl mb-3">${emoji}</div>
+                                <p class="text-lg md:text-2xl font-bold leading-relaxed">${message}</p>
+                            </div>
+
+                            <!-- Пам'ятка ключових ідей -->
+                            <div class="bg-slate-900 text-white p-6 rounded-3xl max-w-2xl mx-auto mb-8 text-left shadow-lg">
+                                <h3 class="font-black text-lg text-amber-300 mb-3 text-center">📌 Три головні орієнтири виховної години:</h3>
+                                <ul class="space-y-2.5 text-sm md:text-base text-slate-200">
+                                    <li>✨ <b>Світло добрих справ (6 грудня):</b> диво починається з тебе — з маленької, але щирої допомоги тим, хто поруч.</li>
+                                    <li>📚 <b>Мані та Аркад:</b> спершу заплати собі, веди «Журнал успіху» та плекай свою «Золоту гуску» замість імпульсивних витрат.</li>
+                                    <li>⚖️ <b>День прав людини (10 грудня):</b> гідність кожної людини є недоторканною, а твоя свобода поєднується з повагою до прав інших.</li>
+                                </ul>
+                            </div>
+
+                            <button onclick="resetAllAndRestart()" class="px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg md:text-xl rounded-2xl transition shadow-xl hover:-translate-y-0.5">
+                                🔄 Пройти інтерактив ще раз
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        // =========================================================================
+        // БАЗА ЗАПИТАНЬ ВІКТОРИНИ (12 запитань: по 4 на кожну тему)
+        // =========================================================================
+        const quizData = [
+            {
+                id: 1,
+                title: "Питання 1 • Світло добрих справ",
+                desc: "Яка головна ідея традиції бути «Таємним Миколаєм»?",
+                answers: [
+                    { text: "Подарувати найдорожчу річ і обов’язково розповісти про це всім у соцмережах", correct: false, reason: "Добрі справи цінні своєю щирістю, а не бажанням похизуватися." },
+                    { text: "Зробити щирий, безкорисливий жест турботи й підтримки для іншої людини", correct: true, reason: "Саме так! Коли ми даруємо тепло від щирого серця, диво стає реальністю." },
+                    { text: "Чекати, поки хтось інший зробить перший крок", correct: false, reason: "Диво починається саме з нашої власної ініціативи!" }
+                ]
+            },
+            {
+                id: 2,
+                title: "Питання 2 • Культура чуйності",
+                desc: "Що таке емпатія, яка допомагає творити добрі справи?",
+                answers: [
+                    { text: "Здатність зрозуміти почуття іншої людини та щиро підтримати її", correct: true, reason: "Правильно! Емпатія допомагає вчасно помітити, кому потрібна наша увага." },
+                    { text: "Уміння швидко розв’язувати математичні рівняння", correct: false, reason: "Це логічне мислення, а емпатія стосується емоційного інтелекту." },
+                    { text: "Звичка ніколи не втручатися, навіть якщо когось ображають", correct: false, reason: "Це байдужість, яка є протилежністю емпатії." }
+                ]
+            },
+            {
+                id: 3,
+                title: "Питання 3 • До Дня Святого Миколая",
+                desc: "Коли в Україні за новоюліанським календарем відзначають День Святого Миколая?",
+                answers: [
+                    { text: "6 грудня", correct: true, reason: "Так! 6 грудня українці святкують День Святого Миколая (а також День Збройних Сил України)." },
+                    { text: "31 грудня", correct: false, reason: "Це переддень Нового року." },
+                    { text: "14 лютого", correct: false, reason: "Ця дата не є Днем Святого Миколая." }
+                ]
+            },
+            {
+                id: 4,
+                title: "Питання 4 • Добрі звички",
+                desc: "Який із цих вчинків найкраще підтримує дружню атмосферу в класі?",
+                answers: [
+                    { text: "Допомогти однокласнику розібратися зі складною темою та підбадьорити його", correct: true, reason: "Блискуче! Взаємодопомога робить колектив сильнішим і дружнішим." },
+                    { text: "Глузувати з помилок інших біля дошки", correct: false, reason: "Насмішки руйнують довіру й бажання вчитися." },
+                    { text: "Ігнорувати новачків у школі", correct: false, reason: "Дружня підтримка допомагає новачкам швидше адаптуватися." }
+                ]
+            },
+            {
+                id: 5,
+                title: "Питання 5 • Книжковий батл (Мані)",
+                desc: "Що означає метафора «Золота гуска» у книзі Бодо Шефера «Пес на ім’я Мані»?",
+                answers: [
+                    { text: "Заощадження та інвестиції, які приносять відсотки («золоті яйця») і не повинні витрачатися на дрібниці", correct: true, reason: "Точно! Якщо витратити весь капітал («зарізати гуску»), не буде з чого отримувати пасивний дохід." },
+                    { text: "Покупка найдорожчого одягу в торговому центрі", correct: false, reason: "Імпульсивні покупки, навпаки, «з’їдають» гуску." },
+                    { text: "Звичайна скарбничка, яку треба розбивати щотижня", correct: false, reason: "«Золоту гуску» плекають роками, щоб вона зростала." }
+                ]
+            },
+            {
+                id: 6,
+                title: "Питання 6 • Книжковий батл (Аркад)",
+                desc: "Яке перше й найголовніше правило багатства сформулював Аркад у книзі «Найбагатша людина у Вавилоні»?",
+                answers: [
+                    { text: "Спершу витратити все, а відкладати лише те, що випадково залишиться в кінці місяця", correct: false, reason: "Зазвичай у кінці місяця не залишається нічого." },
+                    { text: "«Спершу заплати собі» — одразу відкладай мінімум 10% від кожного доходу", correct: true, reason: "Абсолютно правильно! Це золотий закон фінансової дисципліни." },
+                    { text: "Позичати гроші на кожну нову забаганку", correct: false, reason: "Борги забирають майбутні доходи людини." }
+                ]
+            },
+            {
+                id: 7,
+                title: "Питання 7 • Книжковий батл (Правило 72 годин)",
+                desc: "Навіщо Мані радив Кірі вести «Журнал успіху» та діяти за правилом 72 годин?",
+                answers: [
+                    { text: "Щоб зміцнити впевненість у собі та не відкладати хороші ідеї на «потім»", correct: true, reason: "Саме так! Фіксація власних успіхів долає страх невдачі, а дія протягом 3 діб запускає результат." },
+                    { text: "Щоб рахувати чужі гроші", correct: false, reason: "«Журнал успіху» присвячений лише власним досягненням і розвитку." },
+                    { text: "Щоб витратити всі заощадження за три дні", correct: false, reason: "Правило 72 годин стосується початку реалізації ідей і планів." }
+                ]
+            },
+            {
+                id: 8,
+                title: "Питання 8 • Синергія Мані та Аркада",
+                desc: "Чого вчать ОБИДВІ книги — і «Пес на ім’я Мані», і «Найбагатша людина у Вавилоні»?",
+                answers: [
+                    { text: "Багатство починається з фінансової дисципліни, розумного розподілу грошей та постійного навчання", correct: true, reason: "Блискуче! І сучасний, і стародавній досвід сходяться в головному: керувати грошима може навчитися кожен." },
+                    { text: "Багатство залежить лише від виграшу в лотерею", correct: false, reason: "Обидві книги доводять, що випадкові гроші без знань швидко зникають." },
+                    { text: "Гроші не можна відкладати, поки не станеш дорослим", correct: false, reason: "Починати формувати корисні фінансові звички найкраще ще в підлітковому віці!" }
+                ]
+            },
+            {
+                id: 9,
+                title: "Питання 9 • День прав людини",
+                desc: "Яку історичну подію вшановує світ 10 грудня у Міжнародний день прав людини?",
+                answers: [
+                    { text: "Ухвалення Генеральною Асамблеєю ООН Загальної декларації прав людини у 1948 році", correct: true, reason: "Правильно! Саме 10 грудня 1948 року було прийнято цей фундаментальний документ." },
+                    { text: "Відкриття першої бібліотеки в стародавньому Вавилоні", correct: false, reason: "Ця подія не стосується 10 грудня." },
+                    { text: "Заснування Олімпійських ігор", correct: false, reason: "Олімпійські ігри виникли в Давній Греції." }
+                ]
+            },
+            {
+                id: 10,
+                title: "Питання 10 • Основа прав людини",
+                desc: "З якого віку людина набуває своїх невід’ємних прав, закріплених у Загальній декларації?",
+                answers: [
+                    { text: "Від моменту народження", correct: true, reason: "Саме так! Права людини належать кожному від народження просто тому, що вона є людиною." },
+                    { text: "Лише після досягнення 18 років", correct: false, reason: "У 18 років з’являються додаткові громадянські права (наприклад, голосувати), але базові права є від народження." },
+                    { text: "Тільки після закінчення школи", correct: false, reason: "Діти й підлітки мають повний спектр прав людини та прав дитини." }
+                ]
+            },
+            {
+                id: 11,
+                title: "Питання 11 • Права та цифрова етика",
+                desc: "Яке право людини порушується, якщо хтось без дозволу публікує особисте листування або фото однокласника в мережі?",
+                answers: [
+                    { text: "Право на приватність та захист особистого життя", correct: true, reason: "Точно! Повага до приватності діє як у реальному житті, так і в інтернеті." },
+                    { text: "Право на відпочинок", correct: false, reason: "Тут ідеться саме про недоторканність особистого простору." },
+                    { text: "Жодне право не порушується", correct: false, reason: "Поширення приватних даних без згоди — серйозне порушення прав людини." }
+                ]
+            },
+            {
+                id: 12,
+                title: "Питання 12 • Баланс свободи",
+                desc: "Як правильно поєднуються права людини та її відповідальність?",
+                answers: [
+                    { text: "Користуючись своїми правами, ми маємо поважати права, гідність і безпеку інших людей", correct: true, reason: "Блискуче! Справжня свобода неможлива без взаємної поваги та відповідальності." },
+                    { text: "Мої права важливіші за права всіх інших людей навколо", correct: false, reason: "Усі люди рівні у своїй гідності та правах." }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // ГЕНЕРАТОРИ ІНТЕРАКТИВНИХ КОМПОНЕНТІВ
+        // =========================================================================
+        function renderKindnessInner() {
+            if (kindnessFinished) {
+                return `
+                    <div class="bg-slate-900/90 p-6 rounded-2xl border-2 border-emerald-400 text-center pop-in">
+                        <div class="text-4xl mb-2">✨</div>
+                        <div class="text-xl md:text-2xl font-black text-emerald-300 mb-2">
+                            Естафету пройдено! Твій результат: ${kindnessScore}/${kindnessCases.length}
+                        </div>
+                        <p class="text-slate-300 mb-4">Ти чудово відчуваєш, як навіть один добрий вчинок може змінити чийсь день!</p>
+                        <button onclick="restartKindness()" class="px-5 py-2.5 bg-indigo-700 hover:bg-indigo-600 text-white font-bold rounded-xl text-sm transition">
+                            🔄 Пройти ситуації ще раз
+                        </button>
+                    </div>
+                `;
+            }
+
+            const item = kindnessCases[kindnessIndex];
+            const optA = item.isGoodFirst ? item.goodChoice : item.badChoice;
+            const optB = item.isGoodFirst ? item.badChoice : item.goodChoice;
+
+            return `
+                <div class="bg-slate-900/90 p-5 md:p-6 rounded-2xl border border-indigo-700 mb-5">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-2">🧭 Ситуація №${kindnessIndex + 1}</div>
+                    <p class="text-base md:text-xl font-bold text-white leading-relaxed">${item.situation}</p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <button onclick="answerKindness(${item.isGoodFirst})" class="p-4 bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-sm md:text-base rounded-2xl transition text-left border-2 border-indigo-500 shadow-md">
+                        А) ${optA}
+                    </button>
+                    <button onclick="answerKindness(${!item.isGoodFirst})" class="p-4 bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-sm md:text-base rounded-2xl transition text-left border-2 border-indigo-500 shadow-md">
+                        Б) ${optB}
+                    </button>
+                </div>
+
+                ${kindnessLastFeedback ? `<div class="mt-4 p-4 rounded-xl bg-slate-800/90 border border-amber-400/50 text-sm md:text-base font-semibold text-amber-200 fade-in">${kindnessLastFeedback}</div>` : ''}
+            `;
+        }
+
+        function renderFinanceCard(id, header, text, isWisdom, feedbackText) {
+            const state = financeChecks[id];
+            const isAnswered = state !== null;
+            const isCorrect = state === true;
+
+            return `
+                <div class="bg-slate-800/90 p-5 rounded-2xl border-2 ${
+                    !isAnswered ? 'border-slate-700' : isCorrect ? 'border-emerald-400' : 'border-rose-400'
+                } transition">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-1.5">${header}</div>
+                    <p class="text-sm md:text-base text-slate-100 font-medium mb-4 leading-relaxed">${text}</p>
+
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="checkFinance('${id}', true, ${isWisdom})"
+                            class="px-4 py-2.5 rounded-xl font-bold text-sm transition ${
+                                isAnswered && isWisdom ? 'bg-emerald-600 text-white' : 'bg-slate-700 hover:bg-emerald-600 text-white'
+                            }">
+                            💡 Фінансова мудрість
+                        </button>
+                        <button onclick="checkFinance('${id}', false, ${isWisdom})"
+                            class="px-4 py-2.5 rounded-xl font-bold text-sm transition ${
+                                isAnswered && !isWisdom ? 'bg-rose-600 text-white' : 'bg-slate-700 hover:bg-rose-600 text-white'
+                            }">
+                            ⚠️ Фінансова пастка
+                        </button>
+                    </div>
+
+                    ${isAnswered ? `
+                        <div class="mt-3 p-3 rounded-xl text-sm font-bold fade-in ${
+                            isCorrect ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/40' : 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
+                        }">
+                            ${isCorrect ? '✅ ' : '❌ Не зовсім! '}${feedbackText}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateFactCard(id, title, body) {
+            return `
+                <div class="interactive-card bg-white border-2 border-indigo-100 hover:border-indigo-400 p-5 rounded-2xl text-left flex flex-col justify-between"
+                     onclick="document.getElementById('fact-${id}').classList.toggle('hidden')">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-lg font-black text-slate-800">${title}</div>
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg shrink-0">Відкрити</span>
+                    </div>
+                    <div id="fact-${id}" class="hidden text-sm md:text-base font-medium text-slate-700 bg-indigo-50/60 p-3.5 rounded-xl mt-3 border border-indigo-100 fade-in leading-relaxed">
+                        ${body}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRightsInner() {
+            if (rightsFinished) {
+                return `
+                    <div class="bg-slate-800/90 p-6 rounded-2xl border-2 border-sky-400 text-center pop-in">
+                        <div class="text-4xl mb-2">⚖️</div>
+                        <div class="text-xl md:text-2xl font-black text-sky-300 mb-2">
+                            Детектор пройдено! Результат: ${rightsScore}/${rightsCases.length}
+                        </div>
+                        <p class="text-slate-300 mb-4">Ти чудово розумієш, де пролягає межа між власною свободою та повагою до прав інших людей!</p>
+                        <button onclick="restartRights()" class="px-5 py-2.5 bg-sky-700 hover:bg-sky-600 text-white font-bold rounded-xl text-sm transition">
+                            🔄 Пройти ще раз
+                        </button>
+                    </div>
+                `;
+            }
+
+            const item = rightsCases[rightsIndex];
+            return `
+                <div class="bg-slate-800/90 p-5 md:p-6 rounded-2xl border border-slate-700 mb-5 text-center min-h-[100px] flex items-center justify-center">
+                    <p class="text-lg md:text-xl font-bold text-white leading-relaxed">«${item.text}»</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="answerRights(true)" class="px-6 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base md:text-lg rounded-2xl transition shadow-[0_4px_0_#065F46] active:translate-y-1 active:shadow-none">
+                        ✅ Права дотримано
+                    </button>
+                    <button onclick="answerRights(false)" class="px-6 py-4 bg-rose-600 hover:bg-rose-500 text-white font-black text-base md:text-lg rounded-2xl transition shadow-[0_4px_0_#9F1239] active:translate-y-1 active:shadow-none">
+                        🚫 Права порушено
+                    </button>
+                </div>
+
+                ${rightsLastFeedback ? `<div class="mt-4 p-4 rounded-xl bg-slate-800 border border-sky-700 text-sm md:text-base font-semibold text-sky-200 fade-in">${rightsLastFeedback}</div>` : ''}
+            `;
+        }
+
+        function generateQuizHTML(q) {
+            const saved = answeredQuizzes.get(q.id);
+            const btns = q.answers.map((ans, idx) => {
+                let btnClasses = "border-slate-100 hover:bg-indigo-50 hover:border-indigo-200 bg-white text-slate-800";
+                let disabledAttr = "";
+
+                if (saved) {
+                    disabledAttr = "disabled";
+                    if (idx === saved.selectedIdx) {
+                        btnClasses = ans.correct
+                            ? "bg-emerald-100 border-emerald-500 text-emerald-950"
+                            : "bg-rose-100 border-rose-500 text-rose-950";
+                    } else if (ans.correct) {
+                        btnClasses = "bg-emerald-50 border-emerald-400 text-emerald-900";
+                    } else {
+                        btnClasses = "bg-slate-50 border-slate-100 text-slate-400 opacity-55 cursor-not-allowed";
+                    }
+                }
+
+                return `
+                    <button ${disabledAttr} onclick="answerQuiz(${q.id}, ${idx})"
+                        class="text-left p-4 md:p-5 text-base md:text-lg font-bold border-2 rounded-2xl transition w-full shadow-sm mb-2.5 ${btnClasses}">
+                        ${ans.text}
+                    </button>
+                `;
+            }).join('');
+
+            const feedbackHTML = saved
+                ? `<div class="mt-3 text-base md:text-lg p-4 rounded-2xl border-2 fade-in ${
+                    saved.isCorrect
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                    : 'bg-rose-50 border-rose-300 text-rose-900'
+                }">
+                    <b>${saved.isCorrect ? '✅ Правильно!' : '❌ Помилка!'}</b>
+                    <div class="text-sm md:text-base font-medium mt-1">${saved.reason}</div>
+                </div>`
+                : '';
+
+            return `
+                <div class="mb-7 border-2 border-slate-200 rounded-3xl overflow-hidden shadow-sm bg-white">
+                    <div class="bg-slate-50 p-4 md:p-5 border-b-2 border-slate-100">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 mb-1">${q.title}</div>
+                        <p class="text-base md:text-xl text-slate-900 leading-relaxed font-bold">${q.desc}</p>
+                    </div>
+                    <div class="p-4 md:p-5">
+                        <div class="flex flex-col">${btns}</div>
+                        ${feedbackHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // НАВІГАЦІЯ ТА РЕНДЕР
+        // =========================================================================
+        function initApp() {
+            renderNav();
+            renderContent(true);
+        }
+
+        function renderNav() {
+            const navContainer = document.getElementById('nav-container');
+            navContainer.innerHTML = blocks.map(block => {
+                const isActive = activeBlockId === block.id;
+                const allDone = block.challenges.length > 0 && block.challenges.every(c => completedChallenges.has(c));
+
+                return `
+                    <button onclick="navigate(${block.id})"
+                        class="flex items-center gap-3 text-left shrink-0 md:w-full px-3.5 py-2.5 md:px-4 md:py-3.5 rounded-2xl transition-all duration-200 border-2 ${
+                            isActive
+                            ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                            : 'bg-white border-transparent text-slate-700 hover:bg-indigo-50 hover:border-indigo-100'
+                        }">
+                        <span class="text-2xl shrink-0">${block.icon}</span>
+                        <div class="min-w-0 flex-grow">
+                            <div class="text-sm md:text-base font-black leading-tight whitespace-nowrap md:whitespace-normal">
+                                ${block.title}
+                            </div>
+                            <div class="text-xs font-medium ${isActive ? 'text-indigo-100' : 'text-slate-400'} hidden md:block">
+                                ${block.subtitle}
+                            </div>
+                        </div>
+                        ${allDone ? `<span class="text-sm shrink-0" title="Усі челенджі блоку виконано">✅</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderContent(resetScroll = false) {
+            const contentArea = document.getElementById('content-area');
+            const prevScroll = contentArea.scrollTop;
+            const prevWinScroll = window.scrollY;
+            const block = blocks.find(b => b.id === activeBlockId);
+            contentArea.innerHTML = block.render();
+
+            if (resetScroll) {
+                contentArea.scrollTop = 0;
+            } else {
+                const firstChild = contentArea.firstElementChild;
+                if (firstChild) {
+                    firstChild.classList.remove('fade-in');
+                }
+                contentArea.scrollTop = prevScroll;
+                window.scrollTo(0, prevWinScroll);
+                requestAnimationFrame(() => {
+                    contentArea.scrollTop = prevScroll;
+                    window.scrollTo(0, prevWinScroll);
+                });
+            }
+        }
+
+        function navigate(id) {
+            activeBlockId = id;
+            renderNav();
+            renderContent(true);
+        }
+
+        function resetAllAndRestart() {
+            score = 0;
+            completedChallenges.clear();
+            answeredQuizzes.clear();
+
+            kindnessIndex = 0;
+            kindnessScore = 0;
+            kindnessFinished = false;
+            kindnessLastFeedback = "";
+
+            selectedNicholasIds.clear();
+
+            battleChampion = null;
+            budgetGoose = 300;
+            budgetDreams = 300;
+            budgetSpend = 400;
+            budgetFeedback = "";
+
+            financeChecks.f1 = null;
+            financeChecks.f2 = null;
+            financeChecks.f3 = null;
+
+            rightsIndex = 0;
+            rightsScore = 0;
+            rightsFinished = false;
+            rightsLastFeedback = "";
+
+            currentScramble = "";
+            usedScrambleIndices = [];
+            scrambleSolved = false;
+
+            document.getElementById('score-display').innerText = '0';
+            document.getElementById('challenges-display').innerText = '0';
+            navigate(1);
+            showToast('🔄 Усі результати скинуто. Починаємо заново!', 'info');
+        }
+
+        // =========================================================================
+        // ЛОГІКА ЧЕЛЕНДЖІВ ТА БАТЛУ
+        // =========================================================================
+
+        // Челендж 1: Естафета добрих вчинків
+        function answerKindness(isGoodChoice) {
+            if (kindnessFinished) return;
+            const current = kindnessCases[kindnessIndex];
+
+            if (isGoodChoice) {
+                kindnessScore++;
+                kindnessLastFeedback = `✅ Чудовий вибір! ${current.explanation}`;
+            } else {
+                kindnessLastFeedback = `💡 Подумаймо разом: ${current.explanation}`;
+            }
+
+            kindnessIndex++;
+            if (kindnessIndex >= kindnessCases.length) {
+                kindnessFinished = true;
+                markChallengeComplete('c1', 'Естафета добрих вчинків');
+            }
+            renderContent();
+        }
+
+        function restartKindness() {
+            kindnessIndex = 0;
+            kindnessScore = 0;
+            kindnessFinished = false;
+            kindnessLastFeedback = "";
+            renderContent();
+        }
+
+        // Челендж 2: Мішок «Таємного Миколая»
+        function toggleNicholasItem(itemId) {
+            const item = nicholasItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (!item.useful) {
+                showToast(`⚠️ ${item.name}: ${item.note}`, 'warning');
+                return;
+            }
+
+            if (selectedNicholasIds.has(itemId)) {
+                selectedNicholasIds.delete(itemId);
+            } else {
+                selectedNicholasIds.add(itemId);
+                showToast(`✨ Додано! ${item.note}`, 'info');
+            }
+
+            if (selectedNicholasIds.size === 6) {
+                markChallengeComplete('c2', 'Мішок Таємного Миколая');
+            }
+            renderContent();
+        }
+
+        // Голосування у книжковому батлі
+        function voteBattle(choice) {
+            battleChampion = choice;
+            renderContent();
+        }
+
+        // Челендж 3: Фінансовий симулятор 1000 грн
+        function adjustBudget(bucket, delta) {
+            if (bucket === 'goose') {
+                budgetGoose = Math.max(0, Math.min(1000, budgetGoose + delta));
+            } else if (bucket === 'dreams') {
+                budgetDreams = Math.max(0, Math.min(1000, budgetDreams + delta));
+            } else if (bucket === 'spend') {
+                budgetSpend = Math.max(0, Math.min(1000, budgetSpend + delta));
+            }
+            budgetFeedback = "";
+            renderContent();
+        }
+
+        function verifyBudgetPlan() {
+            const total = budgetGoose + budgetDreams + budgetSpend;
+            if (total !== 1000) {
+                budgetFeedback = `⚠️ Зараз розподілено <b>${total} грн</b>. Відрегулюй суми так, щоб разом було рівно <b>1000 грн</b>!`;
+                renderContent();
+                return;
+            }
+
+            if (budgetGoose < 300) {
+                budgetFeedback = `🐶 <b>Мані та Аркад радять:</b> «Не ображай свою Золоту гуску! Відклади на неї хоча б 300 грн, щоб капітал зростав».`;
+                renderContent();
+                return;
+            }
+
+            if (budgetDreams < 300) {
+                budgetFeedback = `🎯 <b>Порада Мані:</b> «Додай трохи більше у Скарбничку мрій (мінімум 300 грн), щоб швидше наблизитися до великої цілі!»`;
+                renderContent();
+                return;
+            }
+
+            if (budgetSpend > 400) {
+                budgetFeedback = `🏛️ <b>Порада Аркада:</b> «Контролюй поточні витрати! На щоденні дрібниці варто залишати не більше 400 грн».`;
+                renderContent();
+                return;
+            }
+
+            budgetFeedback = `🎉 <b>Блискучий фінансовий план!</b> Ти зберіг «Золоту гуску» (${budgetGoose} грн), поповнив «Скарбничку мрій» (${budgetDreams} грн) і розумно обмежив витрати (${budgetSpend} грн). І Мані, і Аркад аплодують!`;
+            markChallengeComplete('c3', 'Фінансовий план Мані й Аркада');
+            renderContent();
+        }
+
+        // Челендж 4: Детектор фінансової мудрості
+        function checkFinance(id, userSaysWisdom, actuallyWisdom) {
+            financeChecks[id] = (userSaysWisdom === actuallyWisdom);
+
+            const allChecked = Object.values(financeChecks).every(v => v !== null);
+            if (allChecked) {
+                markChallengeComplete('c4', 'Детектор фінансової мудрості');
+            }
+            renderContent();
+        }
+
+        // Челендж 5: Детектор прав людини
+        function answerRights(userSaysRespected) {
+            if (rightsFinished) return;
+            const current = rightsCases[rightsIndex];
+            const isCorrect = current.isRespected === userSaysRespected;
+
+            if (isCorrect) {
+                rightsScore++;
+                rightsLastFeedback = `✅ Точно! ${current.reason}`;
+            } else {
+                rightsLastFeedback = `❌ Зверни увагу: ${current.reason}`;
+            }
+
+            rightsIndex++;
+            if (rightsIndex >= rightsCases.length) {
+                rightsFinished = true;
+                markChallengeComplete('c5', 'Детектор прав і обов’язків');
+            }
+            renderContent();
+        }
+
+        function restartRights() {
+            rightsIndex = 0;
+            rightsScore = 0;
+            rightsFinished = false;
+            rightsLastFeedback = "";
+            renderContent();
+        }
+
+        // Челендж 6: Слово-шифр (ГІДНІСТЬ)
+        function clickScrambleLetter(idx, letter) {
+            if (scrambleSolved || usedScrambleIndices.includes(idx) || currentScramble.length >= targetWord.length) return;
+
+            currentScramble += letter;
+            usedScrambleIndices.push(idx);
+
+            if (currentScramble.length === targetWord.length) {
+                if (currentScramble === targetWord) {
+                    scrambleSolved = true;
+                    markChallengeComplete('c6', 'Фундамент прав людини');
+                }
+            }
+            renderContent();
+        }
+
+        function resetScramble() {
+            currentScramble = "";
+            usedScrambleIndices = [];
+            scrambleSolved = false;
+            renderContent();
+        }
+
+        // Челендж 7: Стіна класу
+        let selectedBadge = '✨';
+
+        function selectCardBadge(btn, badge) {
+            selectedBadge = badge;
+            document.querySelectorAll('.badge-opt').forEach(b => {
+                b.className = 'badge-opt text-2xl px-3.5 py-2 rounded-xl border-2 transition bg-slate-800 border-slate-700 hover:border-slate-500';
+            });
+            btn.className = 'badge-opt text-2xl px-3.5 py-2 rounded-xl border-2 transition bg-indigo-600 border-amber-400 scale-105';
+        }
+
+        function fillTemplate(text) {
+            const area = document.getElementById('card-text');
+            if (area) area.value = text;
+        }
+
+        function addWallCard() {
+            const categoryEl = document.getElementById('card-category');
+            const authorEl = document.getElementById('card-author');
+            const textEl = document.getElementById('card-text');
+
+            const text = textEl.value.trim();
+            if (!text) {
+                showToast('✍️ Напиши свою думку або обери один із готових шаблонів!', 'warning');
+                return;
+            }
+
+            wallCards.unshift({
+                category: categoryEl.value,
+                badge: selectedBadge,
+                author: authorEl.value.trim() || 'Учень класу',
+                text: text
+            });
+
+            markChallengeComplete('c7', 'Картка на стіну класу');
+            renderContent();
+        }
+
+        // Логіка Вікторини
+        function answerQuiz(quizId, selectedIdx) {
+            if (answeredQuizzes.has(quizId)) return;
+
+            const question = quizData.find(q => q.id === quizId);
+            if (!question) return;
+
+            const chosen = question.answers[selectedIdx];
+            if (chosen.correct) {
+                score++;
+                document.getElementById('score-display').innerText = score;
+            }
+
+            answeredQuizzes.set(quizId, {
+                selectedIdx,
+                isCorrect: chosen.correct,
+                reason: chosen.reason
+            });
+
+            renderContent();
+        }
+
+        // Старт сервісу
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
